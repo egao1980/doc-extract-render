@@ -127,3 +127,19 @@
          (s (make-string-output-stream)))
     (doc-extract-render:render-document doc :markdown :stream s :profile :llm)
     (ok (search "#" (get-output-stream-string s)))))
+
+(deftest coerce-text-decodes-utf8
+  (let ((octets (coerce '(#x63 #x61 #x66 #xC3 #xA9 #xE2 #x82) '(vector (unsigned-byte 8)))))
+    (ok (string= (format nil "caf~c~c" (code-char #xE9) (code-char #xFFFD))
+                 (doc-extract-render::%coerce-text octets))
+        "a cut-short sequence becomes U+FFFD (no error, no Latin-1)"))
+  (let ((path (uiop:with-temporary-file (:pathname p :keep t :type "md")
+                (with-open-file (s p :direction :output :element-type '(unsigned-byte 8)
+                                     :if-exists :supersede)
+                  (write-sequence (coerce '(#x63 #x61 #x66 #xC3 #xA9) '(vector (unsigned-byte 8))) s))
+                p)))
+    (unwind-protect
+         (ok (string= (format nil "caf~c" (code-char #xE9))
+                      (doc-extract-render::%coerce-text path))
+             "a file reads as UTF-8, no trailing padding")
+      (delete-file path))))
