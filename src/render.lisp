@@ -9,51 +9,12 @@
       (t fmt))))
 
 (defun %coerce-text (input)
+  "INPUT as text. Octets and files decode as UTF-8 through cl-stack-pathlib;
+an ill-formed sequence becomes U+FFFD."
   (etypecase input
     (string input)
-    (pathname
-     (with-open-file (s input :direction :input)
-       (let ((buf (make-string (file-length s))))
-         (read-sequence buf s)
-         buf)))
-    ((vector (unsigned-byte 8))
-     (%utf8-decode input))))
-
-(defun %utf8-decode (octets)
-  (let ((out (make-array (length octets)
-                         :element-type 'character
-                         :adjustable t
-                         :fill-pointer 0))
-        (n (length octets))
-        (i 0))
-    (loop while (< i n)
-          for b = (aref octets i)
-          do (cond
-               ((< b #x80)
-                (vector-push-extend (code-char b) out)
-                (incf i))
-               ((< b #xE0)
-                (vector-push-extend
-                 (code-char (logior (ash (logand b #x1F) 6)
-                                    (logand (aref octets (1+ i)) #x3F)))
-                 out)
-                (incf i 2))
-               ((< b #xF0)
-                (vector-push-extend
-                 (code-char (logior (ash (logand b #x0F) 12)
-                                    (ash (logand (aref octets (1+ i)) #x3F) 6)
-                                    (logand (aref octets (+ i 2)) #x3F)))
-                 out)
-                (incf i 3))
-               (t
-                (vector-push-extend
-                 (code-char (logior (ash (logand b #x07) 18)
-                                    (ash (logand (aref octets (1+ i)) #x3F) 12)
-                                    (ash (logand (aref octets (+ i 2)) #x3F) 6)
-                                    (logand (aref octets (+ i 3)) #x3F)))
-                 out)
-                (incf i 4))))
-    (coerce out 'string)))
+    (pathname (cl-stack-pathlib:read-text input :errors :replace))
+    ((vector (unsigned-byte 8)) (cl-stack-pathlib:utf8-decode input))))
 
 (defun %emit-text (text stream)
   (if stream
