@@ -1,7 +1,7 @@
 (defsystem "doc-extract-render"
   :version "0.1.2"
   :description "Markdown and HTML render/parse for extracted-document (C3e)"
-  :author "egao1980"
+  :author "Nikolai Matiushev"
   :license "MIT"
   :depends-on ((:version "doc-extract-protocol" "0.3.0") "html-protocol"
                ;; 0.1.2: UTF-8 decode (#3)
