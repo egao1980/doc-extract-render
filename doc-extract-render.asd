@@ -18,7 +18,7 @@
   :in-order-to ((test-op (test-op "doc-extract-render/tests"))))
 
 (defsystem "doc-extract-render/tests"
-  :depends-on ("doc-extract-render" "html-backend-plump" "rove")
+  :depends-on ("doc-extract-render" "html-backend-plump" (:version "rove" "0.15.1") (:version "rove-fixtures" "0.1.2"))
   :pathname "tests"
   :serial t
   :components ((:file "package")
